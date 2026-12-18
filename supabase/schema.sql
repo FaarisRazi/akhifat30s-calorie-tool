@@ -42,3 +42,11 @@ create policy "own weigh_ins" on public.weigh_ins
 drop policy if exists "own diary_entries" on public.diary_entries;
 create policy "own diary_entries" on public.diary_entries
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- RLS alone isn't enough: Postgres also requires the base GRANT before a
+-- policy is even considered. The Table Editor's "New table" UI adds this
+-- automatically; a table created via raw SQL (like this file) doesn't get
+-- it, and every request fails with "permission denied for table ..." until
+-- it's added explicitly.
+grant select, insert, update, delete on public.weigh_ins to authenticated;
+grant select, insert, update, delete on public.diary_entries to authenticated;
