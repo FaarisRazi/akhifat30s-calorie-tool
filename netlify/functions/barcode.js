@@ -26,8 +26,12 @@ exports.handler = async (event) => {
 
     const factor = amount / 100;
     const unit = /milk|juice|water|drink|soda|oil/i.test(product.name) ? 'ml' : 'g';
+    // OFF's "brands" field is often comma-separated and already repeats the
+    // product name (e.g. brands "Ferrero, Nutella", name "Nutella") -- only
+    // prefix it when it actually adds information.
+    const hasBrand = product.brand && !product.brand.toLowerCase().includes(product.name.toLowerCase());
     const item = {
-      name: product.brand ? `${product.brand} ${product.name}` : product.name,
+      name: hasBrand ? `${product.brand} ${product.name}` : product.name,
       amount,
       unit,
       calories: product.per100.calories * factor,
