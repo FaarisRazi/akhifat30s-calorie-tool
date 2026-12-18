@@ -7,6 +7,16 @@
   to = "/.netlify/functions/calc"
   status = 200
 
+[[redirects]]
+  from = "/api/photo"
+  to = "/.netlify/functions/photo"
+  status = 200
+
+[[redirects]]
+  from = "/api/barcode"
+  to = "/.netlify/functions/barcode"
+  status = 200
+
 [[headers]]
   # Required for Moonshine Voice (on-device dictation): its default WASM build
   # uses SharedArrayBuffer, which browsers only expose on a cross-origin

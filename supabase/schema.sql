@@ -1,0 +1,44 @@
+-- kcalsay.com -- weight + diary persistence.
+-- Run once in the Supabase SQL editor (Project -> SQL Editor -> New query).
+--
+-- Before running this: Authentication -> Sign In / Providers -> enable
+-- "Allow anonymous sign-ins". The app signs each visitor in anonymously (no
+-- email/password) so there's no signup wall, while still giving each device
+-- a stable id to attach its own rows to -- RLS below makes sure nobody can
+-- read or write another user's rows.
+
+create table if not exists public.weigh_ins (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  weight_kg numeric not null,
+  logged_at timestamptz not null default now()
+);
+
+create table if not exists public.diary_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  meal text not null default 'meal_1',
+  name text not null,
+  amount numeric not null,
+  unit text not null,
+  calories numeric not null,
+  protein numeric not null,
+  carbs numeric not null,
+  fat numeric not null,
+  source text,
+  logged_at timestamptz not null default now()
+);
+
+create index if not exists weigh_ins_user_logged_idx on public.weigh_ins (user_id, logged_at desc);
+create index if not exists diary_entries_user_logged_idx on public.diary_entries (user_id, logged_at desc);
+
+alter table public.weigh_ins enable row level security;
+alter table public.diary_entries enable row level security;
+
+drop policy if exists "own weigh_ins" on public.weigh_ins;
+create policy "own weigh_ins" on public.weigh_ins
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "own diary_entries" on public.diary_entries;
+create policy "own diary_entries" on public.diary_entries
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);

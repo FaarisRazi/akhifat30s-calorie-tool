@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AkhiFat30s Calorie Tool — Say it, know your calories</title>
-<meta name="description" content="Speak your ingredients and the grams, get calories, protein, carbs and fat back right away. Free voice-first calorie and macro calculator from AkhiFat30s — no account, no app.">
+<meta name="description" content="Speak your ingredients and the grams, get calories, protein, carbs and fat back right away. Free voice-first calorie and macro calculator from AkhiFat30s — no signup, no app.">
 <meta name="theme-color" content="#140819">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AkhiFat30s Calorie Tool — Say it, know your calories">
@@ -23,7 +23,7 @@
   "url": "https://kcalsay.com/",
   "applicationCategory": "HealthApplication",
   "operatingSystem": "Any (web browser)",
-  "description": "Speak your ingredients and the grams, get calories, protein, carbs and fat back right away. Free voice-first calorie and macro calculator from AkhiFat30s — no account, no app required.",
+  "description": "Speak your ingredients and the grams, get calories, protein, carbs and fat back right away. Free voice-first calorie and macro calculator from AkhiFat30s — no signup, no app required. Optionally log your diary and weight day to day — no password, just a device-linked id.",
   "offers": {
     "@type": "Offer",
     "price": "0",
@@ -46,6 +46,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
   tailwind.config = {
     theme: {
@@ -104,10 +105,6 @@
 
   .num { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 
-  /* Loading skeleton: a real "not ready yet" state, not decoration. */
-  @keyframes skel-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.7; } }
-  .skel { animation: skel-pulse 1.3s ease-in-out infinite; }
-
   /* One-shot entrance for content that just arrived. Opacity + transform only. */
   @keyframes fade-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
   .fade-rise { animation: fade-rise 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -149,7 +146,7 @@
   .wave-bar { transform-origin: center; transform-box: fill-box; animation: wave-grow 520ms cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: 0ms; }
 
   @media (prefers-reduced-motion: reduce) {
-    .skel, .meter-bar, .fade-rise, .rec-glow, .wave-bar, .bg-aurora { animation: none; }
+    .meter-bar, .fade-rise, .rec-glow, .wave-bar, .bg-aurora { animation: none; }
   }
 </style>
 </head>
@@ -301,17 +298,30 @@
         ></p>
 
         <p class="mt-1 text-xs text-text-muted text-left px-1">
-          Numbers = grams. Liquids = ml. No number? We use 100g as standard.
+          Say several at once — "chicken 150, biryani 200, Almarai milk 250". We correct mishears and brands automatically.
         </p>
 
-        <button
-          @click="calculate()"
-          :disabled="loading"
-          class="btn-press mt-4 w-full sm:w-auto px-7 h-11 rounded-lg bg-accent hover:bg-accent-hover text-bg font-medium text-sm transition-colors focus-ring disabled:opacity-50"
-        >
-          <span x-show="!loading">Calculate</span>
-          <span x-show="loading" x-cloak>Calculating…</span>
-        </button>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            @click="calculate()"
+            :disabled="loading"
+            class="btn-press w-full sm:w-auto px-7 h-11 rounded-lg bg-accent hover:bg-accent-hover text-bg font-medium text-sm transition-colors focus-ring disabled:opacity-50"
+          >
+            <span x-show="!loading">Calculate</span>
+            <span x-show="loading" x-cloak>Calculating…</span>
+          </button>
+
+          <button
+            type="button"
+            @click="$refs.scanInput.click()"
+            :disabled="scanning"
+            class="btn-press w-full sm:w-auto px-5 h-11 flex items-center justify-center gap-2 rounded-lg bg-raised border border-hairline text-text-primary hover:border-accent/40 transition-colors focus-ring disabled:opacity-50"
+          >
+            <svg viewBox="0 0 24 24" class="w-[16px] h-[16px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/></svg>
+            <span x-text="scanning ? 'Reading…' : 'Scan barcode or photo'"></span>
+          </button>
+          <input x-ref="scanInput" type="file" accept="image/*" capture="environment" class="hidden" @change="handleScan($event)">
+        </div>
       </div>
 
       <p class="fade-rise mt-7 text-sm text-text-muted max-w-md mx-auto [animation-delay:160ms]">
@@ -395,16 +405,6 @@
               </tr>
             </thead>
             <tbody>
-              <template x-if="loading">
-                <template x-for="n in skeletonCount" :key="'skel-'+n">
-                  <tr class="border-t border-hairline">
-                    <td class="px-4 py-3" colspan="6">
-                      <div class="h-4 w-full bg-raised skel rounded"></div>
-                    </td>
-                  </tr>
-                </template>
-              </template>
-
               <template x-for="(item, idx) in items" :key="idx">
                 <tr class="border-t border-hairline fade-rise" :style="'animation-delay:' + (Math.min(idx, 5) * 40) + 'ms'">
                   <td class="px-4 py-3 text-text-primary">
@@ -427,7 +427,7 @@
                 </tr>
               </template>
 
-              <tr x-show="!loading && items.length" class="border-t border-hairline bg-raised/60">
+              <tr x-show="items.length" class="border-t border-hairline bg-raised/60">
                 <td class="px-4 py-3 font-medium" colspan="2">Total</td>
                 <td class="px-4 py-3 text-right num font-medium text-accent" x-text="totals.calories.toFixed(1)"></td>
                 <td class="px-4 py-3 text-right num font-medium" x-text="totals.protein.toFixed(1)"></td>
@@ -437,7 +437,55 @@
             </tbody>
           </table>
         </div>
+
+        <div x-show="items.length" class="mt-3 flex flex-wrap items-center gap-2">
+          <select x-model="selectedMeal" class="h-9 rounded-lg bg-surface border border-hairline text-sm px-3 focus-ring">
+            <option value="meal_1">Meal 1</option>
+            <option value="meal_2">Meal 2</option>
+            <option value="meal_3">Meal 3</option>
+            <option value="meal_4">Meal 4</option>
+          </select>
+          <button
+            @click="saveToDiary()"
+            :disabled="savingDiary || !user"
+            class="btn-press px-4 h-9 rounded-lg bg-raised border border-hairline text-sm hover:border-accent/40 transition-colors focus-ring disabled:opacity-50"
+          >
+            <span x-text="savingDiary ? 'Saving…' : 'Save to diary'"></span>
+          </button>
+          <span x-show="diarySaved" x-cloak class="text-xs text-positive">Saved to today's diary</span>
+        </div>
       </div>
+
+      <!-- BUDDY -->
+      <div x-show="buddyMessage" x-cloak class="fade-rise mt-6 flex items-start gap-3 rounded-xl border border-hairline bg-surface px-4 py-3.5 text-left">
+        <span class="shrink-0 w-8 h-8 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center text-base" aria-hidden="true">🧭</span>
+        <p class="text-sm text-text-secondary" x-text="buddyMessage"></p>
+      </div>
+
+      <!-- TODAY'S DIARY -->
+      <div x-show="user && diaryByMeal.length" x-cloak class="fade-rise mt-8 text-left">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-lg font-medium tracking-tight text-text-primary">Today's diary</h2>
+          <span class="text-xs text-text-muted num" x-text="diaryTotalCalories.toFixed(0) + ' kcal'"></span>
+        </div>
+        <div class="rounded-xl border border-hairline divide-y divide-hairline">
+          <template x-for="group in diaryByMeal" :key="group.meal">
+            <div class="px-4 py-3">
+              <div class="flex items-center justify-between text-xs text-text-muted mb-1.5">
+                <span class="capitalize" x-text="group.meal.replace('_', ' ')"></span>
+                <span class="num" x-text="group.calories.toFixed(0) + ' kcal'"></span>
+              </div>
+              <template x-for="(entry, idx) in group.entries" :key="idx">
+                <div class="flex items-center justify-between text-sm py-0.5">
+                  <span class="text-text-primary" x-text="entry.name"></span>
+                  <span class="text-text-secondary num" x-text="entry.amount + entry.unit + ' · ' + entry.calories.toFixed(0)"></span>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </div>
+
     </div>
   </section>
 
@@ -499,6 +547,96 @@
       <p>Built by AkhiFat30s</p>
     </div>
   </footer>
+
+  <!-- REVIEW MODAL -->
+  <div
+    x-show="reviewOpen"
+    x-cloak
+    @keydown.escape.window="reviewOpen = false"
+    class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+  >
+    <div
+      x-show="reviewOpen"
+      x-transition.opacity
+      @click="reviewOpen = false"
+      class="absolute inset-0 bg-bg/80 backdrop-blur-sm"
+    ></div>
+
+    <div
+      x-show="reviewOpen"
+      x-transition:enter="transition ease-out duration-200"
+      x-transition:enter-start="opacity-0 scale-[0.98]"
+      x-transition:enter-end="opacity-100 scale-100"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="review-title"
+      class="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-surface border border-hairline p-6 sm:p-7"
+    >
+      <div class="flex items-start justify-between gap-4 mb-4">
+        <div>
+          <h2 id="review-title" class="text-xl font-medium tracking-tight">Confirm what you logged</h2>
+          <p class="mt-1 text-sm text-text-secondary">Remove anything we got wrong, adjust the grams, then confirm.</p>
+        </div>
+        <button
+          @click="reviewOpen = false"
+          aria-label="Cancel"
+          class="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-text-muted hover:text-text-primary hover:bg-raised transition-colors focus-ring"
+        >
+          <svg viewBox="0 0 24 24" class="w-[16px] h-[16px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <template x-for="(item, idx) in draftItems" :key="idx">
+          <div class="flex items-center gap-3 rounded-lg border border-hairline px-3 py-2.5">
+            <div class="flex-1 min-w-0">
+              <div class="text-sm text-text-primary truncate" x-text="item.name"></div>
+              <div class="text-xs text-text-muted num" x-text="Math.round(item.calories) + ' kcal'"></div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                @click="adjustDraftAmount(idx, -10)"
+                aria-label="Decrease amount"
+                class="btn-press w-7 h-7 rounded-md bg-raised border border-hairline text-text-secondary hover:text-text-primary transition-colors focus-ring"
+              >−</button>
+              <input
+                type="number" x-model.number="item.amount" @input="recalcDraft(idx)"
+                class="w-16 h-7 rounded-md bg-raised border border-hairline text-center text-xs num focus-ring"
+              >
+              <span class="text-xs text-text-muted w-5 shrink-0" x-text="item.unit"></span>
+              <button
+                type="button"
+                @click="adjustDraftAmount(idx, 10)"
+                aria-label="Increase amount"
+                class="btn-press w-7 h-7 rounded-md bg-raised border border-hairline text-text-secondary hover:text-text-primary transition-colors focus-ring"
+              >+</button>
+            </div>
+            <button
+              type="button"
+              @click="removeDraftItem(idx)"
+              aria-label="Remove this item"
+              class="shrink-0 w-7 h-7 flex items-center justify-center rounded-md text-text-muted hover:text-text-primary hover:bg-raised transition-colors focus-ring"
+            >
+              <svg viewBox="0 0 24 24" class="w-[14px] h-[14px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </template>
+        <p x-show="!draftItems.length" class="text-sm text-text-muted text-center py-6">Nothing left to log — cancel and try again.</p>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between gap-4">
+        <span class="text-sm text-text-secondary">Total <span class="num text-text-primary font-medium" x-text="Math.round(draftTotalCalories) + ' kcal'"></span></span>
+        <button
+          @click="confirmReview()"
+          :disabled="!draftItems.length"
+          class="btn-press px-5 h-10 rounded-lg bg-accent hover:bg-accent-hover text-bg font-medium text-sm transition-colors focus-ring disabled:opacity-50"
+        >
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- PRICING MODAL -->
   <div
@@ -579,60 +717,22 @@
 </div>
 
 <script>
-// Every unit word/abbreviation a spoken amount might carry, mapped to how it
-// converts into the basis the backend already expects: grams for solids, ml
-// for liquids (see calc.js's own per-100g/ml lookup). "oz" is the one
-// genuinely ambiguous unit -- it's resolved per-food via LIQUID_KEYWORDS below
-// (kept in sync with the same list in netlify/functions/calc.js).
-const UNIT_INFO = {
-  g: { type: 'mass', factor: 1 }, gram: { type: 'mass', factor: 1 }, grams: { type: 'mass', factor: 1 },
-  kg: { type: 'mass', factor: 1000 }, kgs: { type: 'mass', factor: 1000 },
-  kilogram: { type: 'mass', factor: 1000 }, kilograms: { type: 'mass', factor: 1000 },
-  ml: { type: 'volume', factor: 1 }, mls: { type: 'volume', factor: 1 },
-  milliliter: { type: 'volume', factor: 1 }, milliliters: { type: 'volume', factor: 1 },
-  millilitre: { type: 'volume', factor: 1 }, millilitres: { type: 'volume', factor: 1 },
-  l: { type: 'volume', factor: 1000 }, liter: { type: 'volume', factor: 1000 }, liters: { type: 'volume', factor: 1000 },
-  litre: { type: 'volume', factor: 1000 }, litres: { type: 'volume', factor: 1000 },
-  cup: { type: 'volume', factor: 236.588 }, cups: { type: 'volume', factor: 236.588 },
-  tbsp: { type: 'volume', factor: 14.787 }, tbsps: { type: 'volume', factor: 14.787 },
-  tsp: { type: 'volume', factor: 4.929 }, tsps: { type: 'volume', factor: 4.929 },
-  oz: { type: 'oz' }, ozs: { type: 'oz' }, ounce: { type: 'oz' }, ounces: { type: 'oz' },
-};
-const UNIT_PATTERN = Object.keys(UNIT_INFO).sort((a, b) => b.length - a.length).join('|');
-const AMOUNT_RE = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(${UNIT_PATTERN})?\\b`, 'i');
-const OZ_TO_G = 28.3495;
-const OZ_TO_ML = 29.5735;
-// Same list as isLiquid() in netlify/functions/calc.js -- only used here to
-// decide which way to convert an ambiguous "oz".
-const LIQUID_KEYWORDS = ['milk', 'water', 'juice', 'oil', 'sauce', 'soup', 'broth', 'drink', 'tea', 'coffee', 'cola', 'beverage', 'yogurt', 'kefir', 'cream'];
+// Public by design (protected by Row Level Security, not secrecy) -- same as
+// any Supabase frontend app. Fill these in from Project Settings -> API.
+const SUPABASE_URL = 'https://vqsjfjcvqwrncdsbbaht.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Z1NIGOMZ8L3MAscKP1dXJw_W9-7MOrr';
+// Named sb, not supabase: the UMD bundle above already declares a top-level
+// `var supabase` for its own namespace -- `const supabase` here would clash
+// with it (SyntaxError: Identifier 'supabase' has already been declared),
+// silently killing this entire script before anything in it runs.
+const sb = (SUPABASE_URL.startsWith('http') && window.supabase)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
 
-function isLiquidName(name) {
-  const lower = name.toLowerCase();
-  // Word-boundary match, not substring: "steak" contains "tea" as a
-  // substring and would otherwise be misread as a liquid.
-  return LIQUID_KEYWORDS.some(k => new RegExp(`\\b${k}\\b`).test(lower));
-}
-
-// Pulls the first "<number><optional unit>" out of a phrase, in whatever
-// order it appears ("biryani 100 grams", "200 gram biryani", "bread 30g"),
-// and returns what's left over as the food name.
-function extractAmount(text) {
-  const m = text.match(AMOUNT_RE);
-  if (!m) return { amount: null, unit: null, rest: text.trim() };
-  const rest = (text.slice(0, m.index) + text.slice(m.index + m[0].length)).trim();
-  return { amount: parseFloat(m[1]), unit: m[2] ? m[2].toLowerCase() : null, rest };
-}
-
-// Converts a spoken amount+unit into the number calc.js expects (grams for
-// solids, ml for liquids). No unit spoken ("milk 250") passes through as-is,
-// already in the right basis per the page's own "Numbers = grams. Liquids =
-// ml." convention.
-function toBaseAmount(amount, unit, foodName) {
-  if (!unit) return amount;
-  const info = UNIT_INFO[unit];
-  if (!info) return amount;
-  if (info.type === 'mass' || info.type === 'volume') return amount * info.factor;
-  return amount * (isLiquidName(foodName) ? OZ_TO_ML : OZ_TO_G);
+function todayRange() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  return start.toISOString();
 }
 
 function calorieTool() {
@@ -651,14 +751,15 @@ function calorieTool() {
     loading: false,
     showResults: false,
     copied: false,
-    skeletonCount: 3,
+    reviewOpen: false,
+    draftItems: [],
     pricingOpen: false,
     pricingRows: [
       { feature: 'Paste and calculate', free: true, premium: true },
       { feature: 'Copy table', free: true, premium: true },
       { feature: '100g default fallback', free: true, premium: true },
       { feature: 'Claude / API access', free: true, premium: true },
-      { feature: 'Saved meal history', free: false, premium: true },
+      { feature: 'Saved meal history & weight tracking', free: true, premium: true },
       { feature: 'Custom product database', free: false, premium: true },
       { feature: 'Nutrition label photo upload', free: false, premium: true },
       { feature: 'Ramadan mode', free: false, premium: true },
@@ -676,8 +777,31 @@ function calorieTool() {
     silenceTimer: null,
     voiceBaseText: '',
 
+    scanning: false,
+    user: null,
+    selectedMeal: 'meal_1',
+    savingDiary: false,
+    diarySaved: false,
+    diaryEntries: [],
+    buddyMessage: '',
+    get diaryByMeal() {
+      const order = ['meal_1', 'meal_2', 'meal_3', 'meal_4'];
+      const groups = order.map((meal) => ({ meal, entries: [], calories: 0 }));
+      for (const entry of this.diaryEntries) {
+        const group = groups.find((g) => g.meal === entry.meal) || groups[groups.length - 1];
+        group.entries.push(entry);
+        group.calories += entry.calories;
+      }
+      return groups.filter((g) => g.entries.length);
+    },
+
+    get diaryTotalCalories() {
+      return this.diaryEntries.reduce((sum, e) => sum + e.calories, 0);
+    },
+
     init() {
       this.isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      this.initAccount();
       // Moonshine's default build needs SharedArrayBuffer, which needs the
       // page to be cross-origin isolated (see the COEP header in netlify.toml).
       // window.crossOriginIsolated confirms that actually took effect in this
@@ -850,48 +974,201 @@ function calorieTool() {
       setTimeout(() => this.calculate(), 0);
     },
 
-    parseInput() {
-      // Voice transcripts punctuate with full stops as often as commas
-      // ("biryani 200. chicken 300") -- treat both as entry separators, but
-      // never split a decimal amount like "1.5 cups" apart from itself.
-      const protectedText = this.rawInput.replace(/(\d)\.(\d)/g, '$1\u0001$2');
-      const entries = protectedText
-        .split(/[,.]+/)
-        .map(s => s.replace(/\u0001/g, '.').trim())
-        .filter(Boolean);
-
-      return entries
-        .map(entry => {
-          const { amount, unit, rest } = extractAmount(entry);
-          const name = rest || entry;
-          if (!name) return null;
-          if (amount == null) return { name, amount: '100' };
-          return { name, amount: String(Math.round(toBaseAmount(amount, unit, name) * 100) / 100) };
-        })
-        .filter(Boolean);
-    },
-
     async calculate() {
-      const parsed = this.parseInput();
-      if (!parsed.length) return;
+      const text = this.rawInput.trim();
+      if (!text) return;
 
       this.loading = true;
-      this.showResults = true;
-      this.items = [];
-      this.skeletonCount = parsed.length;
-
-      const foods = parsed.map(p => `${p.name.replace(/\s+/g, '_')}_${p.amount}`).join(',');
+      this.diarySaved = false;
 
       try {
-        const res = await fetch(`/api/calc?foods=${encodeURIComponent(foods)}`);
+        const res = await fetch(`/api/calc?text=${encodeURIComponent(text)}`);
+        if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
-        this.items = data.items || [];
-        this.totals = data.totals || { calories: 0, protein: 0, carbs: 0, fat: 0 };
+        if (!data.items || !data.items.length) {
+          this.micError = "Didn't catch any food in that — try again.";
+        } else {
+          this.openReview(data.items);
+        }
       } catch (err) {
         console.error('Calorie lookup failed', err);
+        this.micError = "Couldn't read that — try again.";
       } finally {
         this.loading = false;
       }
+    },
+
+    // --- Review/confirm popup --------------------------------------------
+    // Every /api/* endpoint (voice, photo, barcode) returns items the AI or
+    // lookup produced, but none of that is final until the user confirms it
+    // here -- mishears and bad portion guesses get fixed before anything is
+    // saved, not after.
+
+    openReview(items) {
+      this.draftItems = items.map((item) => {
+        const base = item.amount || 1;
+        return {
+          ...item,
+          // Per-gram/ml rates cached once, so dragging the amount just
+          // rescales instead of needing another lookup round-trip.
+          perCal: item.calories / base,
+          perProtein: item.protein / base,
+          perCarbs: item.carbs / base,
+          perFat: item.fat / base,
+        };
+      });
+      this.reviewOpen = true;
+    },
+
+    recalcDraft(idx) {
+      const item = this.draftItems[idx];
+      item.amount = Math.max(0, Number(item.amount) || 0);
+      item.calories = item.perCal * item.amount;
+      item.protein = item.perProtein * item.amount;
+      item.carbs = item.perCarbs * item.amount;
+      item.fat = item.perFat * item.amount;
+    },
+
+    adjustDraftAmount(idx, delta) {
+      this.draftItems[idx].amount = Math.max(0, (Number(this.draftItems[idx].amount) || 0) + delta);
+      this.recalcDraft(idx);
+    },
+
+    removeDraftItem(idx) {
+      this.draftItems.splice(idx, 1);
+    },
+
+    get draftTotalCalories() {
+      return this.draftItems.reduce((sum, i) => sum + i.calories, 0);
+    },
+
+    confirmReview() {
+      this.reviewOpen = false;
+      this.showResults = true;
+      this.items = this.draftItems.map(({ perCal, perProtein, perCarbs, perFat, ...item }) => item);
+      this.totals = this.items.reduce((acc, i) => {
+        acc.calories += i.calories; acc.protein += i.protein; acc.carbs += i.carbs; acc.fat += i.fat;
+        return acc;
+      }, { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      this.buddyMessage = this.buddyLine();
+    },
+
+    buddyLine() {
+      if (!this.items.length) return '';
+      const kcal = Math.round(this.totals.calories);
+      if (this.user && this.diaryEntries.length) {
+        const todaySoFar = Math.round(this.diaryTotalCalories + this.totals.calories);
+        return `That's ${kcal} kcal — ${todaySoFar} kcal logged today so far. Keep it up.`;
+      }
+      return `That's ${kcal} kcal for this. Save it to your diary to track today's total.`;
+    },
+
+    // --- Account, diary and weight (Supabase) ---------------------------
+
+    async initAccount() {
+      if (!sb) return; // SUPABASE_URL/ANON_KEY not filled in yet.
+      const { data: { session } } = await sb.auth.getSession();
+      this.user = session?.user || (await sb.auth.signInAnonymously()).data?.user || null;
+      if (!this.user) return;
+      await this.loadDiary();
+      // Greet a returning user with what's already logged today, so the
+      // buddy feels present even before they've said anything this visit.
+      if (this.diaryEntries.length) {
+        const kcal = Math.round(this.diaryTotalCalories);
+        this.buddyMessage = `Welcome back — ${kcal} kcal logged today across ${this.diaryEntries.length} item${this.diaryEntries.length === 1 ? '' : 's'} so far.`;
+      }
+    },
+
+    async loadDiary() {
+      const { data, error } = await sb
+        .from('diary_entries')
+        .select('*')
+        .gte('logged_at', todayRange())
+        .order('logged_at', { ascending: true });
+      if (!error) this.diaryEntries = data || [];
+    },
+
+    async saveToDiary() {
+      if (!this.user || !this.items.length) return;
+      this.savingDiary = true;
+      const rows = this.items.map((item) => ({
+        user_id: this.user.id,
+        meal: this.selectedMeal,
+        name: item.name,
+        amount: item.amount,
+        unit: item.unit,
+        calories: item.calories,
+        protein: item.protein,
+        carbs: item.carbs,
+        fat: item.fat,
+        source: item.source,
+      }));
+      const { error } = await sb.from('diary_entries').insert(rows);
+      this.savingDiary = false;
+      if (!error) {
+        this.diarySaved = true;
+        await this.loadDiary();
+        this.buddyMessage = this.buddyLine();
+      }
+    },
+
+    // --- Barcode / photo scan --------------------------------------------
+
+    async handleScan(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+
+      this.scanning = true;
+      this.diarySaved = false;
+      try {
+        const code = await this.tryDecodeBarcode(file);
+        const res = code
+          ? await fetch(`/api/barcode?code=${encodeURIComponent(code)}`)
+          : await this.sendPhoto(file);
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        if (!data.items || !data.items.length) {
+          this.micError = "Couldn't find food in that — try again.";
+        } else {
+          this.openReview(data.items);
+        }
+      } catch (err) {
+        console.error('Scan failed', err);
+        this.micError = "Couldn't read that barcode or photo — try again, or type/say it instead.";
+      } finally {
+        this.scanning = false;
+      }
+    },
+
+    // Chrome/Android only (no BarcodeDetector on iOS Safari or desktop
+    // Safari/Firefox) -- falls through to the photo/vision path there.
+    async tryDecodeBarcode(file) {
+      if (!('BarcodeDetector' in window)) return null;
+      try {
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+        const bitmap = await createImageBitmap(file);
+        const [result] = await detector.detect(bitmap);
+        return result?.rawValue || null;
+      } catch {
+        return null;
+      }
+    },
+
+    sendPhoto(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const base64 = reader.result.split(',')[1];
+          fetch('/api/photo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: base64, mediaType: file.type || 'image/jpeg' }),
+          }).then(resolve, reject);
+        };
+        reader.readAsDataURL(file);
+      });
     },
 
     copyTable() {
