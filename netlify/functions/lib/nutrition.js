@@ -3,26 +3,50 @@
 
 const FALLBACKS = {
   'chicken breast': { calories: 165, protein: 31, carbs: 0, fat: 3.6 },
+  'chicken': { calories: 215, protein: 27, carbs: 0, fat: 11 }, // generic/mixed cut, skin on
+  'chicken thigh': { calories: 209, protein: 26, carbs: 0, fat: 10.9 },
+  'turkey breast': { calories: 135, protein: 30, carbs: 0, fat: 1 },
+  'ground beef': { calories: 254, protein: 17, carbs: 0, fat: 20 },
+  'beef': { calories: 250, protein: 26, carbs: 0, fat: 15 },
+  'shrimp': { calories: 99, protein: 24, carbs: 0.2, fat: 0.3 },
   'white rice': { calories: 130, protein: 2.7, carbs: 28, fat: 0.3 },
+  'rice': { calories: 130, protein: 2.7, carbs: 28, fat: 0.3 },
   'brown rice': { calories: 123, protein: 2.6, carbs: 26, fat: 1 },
+  'quinoa': { calories: 120, protein: 4.4, carbs: 21.3, fat: 1.9 },
   'egg': { calories: 155, protein: 13, carbs: 1.1, fat: 11 },
+  'milk': { calories: 61, protein: 3.2, carbs: 4.8, fat: 3.3 }, // dairy default; "almond/oat/soy milk" below override by more specific match
   'whole milk': { calories: 61, protein: 3.2, carbs: 4.8, fat: 3.3 },
   'skimmed milk': { calories: 34, protein: 3.4, carbs: 5, fat: 0.1 },
+  'almond milk': { calories: 17, protein: 0.6, carbs: 1.5, fat: 1.1 },
+  'oat milk': { calories: 47, protein: 1, carbs: 7.5, fat: 1.5 },
+  'soy milk': { calories: 33, protein: 2.9, carbs: 1.8, fat: 1.6 },
+  'coconut milk': { calories: 230, protein: 2.3, carbs: 5.5, fat: 24 }, // canned, full-fat
+  'water': { calories: 0, protein: 0, carbs: 0, fat: 0 },
+  'orange juice': { calories: 45, protein: 0.7, carbs: 10.4, fat: 0.2 },
+  'apple juice': { calories: 46, protein: 0.1, carbs: 11.3, fat: 0.1 },
   'olive oil': { calories: 884, protein: 0, carbs: 0, fat: 100 },
   'butter': { calories: 717, protein: 0.9, carbs: 0.1, fat: 81 },
+  'peanut butter': { calories: 588, protein: 25, carbs: 20, fat: 50 },
   'white bread': { calories: 265, protein: 9, carbs: 49, fat: 3.2 },
+  'bread': { calories: 265, protein: 9, carbs: 49, fat: 3.2 },
   'oats': { calories: 389, protein: 16.9, carbs: 66, fat: 6.9 },
   'apple': { calories: 52, protein: 0.3, carbs: 14, fat: 0.2 },
   'banana': { calories: 89, protein: 1.1, carbs: 23, fat: 0.3 },
   'orange': { calories: 47, protein: 0.9, carbs: 12, fat: 0.1 },
+  'avocado': { calories: 160, protein: 2, carbs: 8.5, fat: 14.7 },
   'cucumber': { calories: 15, protein: 0.7, carbs: 3.6, fat: 0.1 },
   'tomato': { calories: 18, protein: 0.9, carbs: 3.9, fat: 0.2 },
   'potato': { calories: 77, protein: 2, carbs: 17, fat: 0.1 },
   'sweet potato': { calories: 86, protein: 1.6, carbs: 20, fat: 0.1 },
   'lentils': { calories: 116, protein: 9, carbs: 20, fat: 0.4 },
   'chickpeas': { calories: 164, protein: 8.9, carbs: 27, fat: 2.6 },
+  'black beans': { calories: 132, protein: 8.9, carbs: 24, fat: 0.5 },
+  'hummus': { calories: 166, protein: 7.9, carbs: 14.3, fat: 9.6 },
+  'yogurt': { calories: 61, protein: 3.5, carbs: 4.7, fat: 3.3 }, // plain whole-milk yogurt
   'greek yogurt': { calories: 59, protein: 10, carbs: 3.6, fat: 0.4 },
   'cheddar': { calories: 403, protein: 25, carbs: 1.3, fat: 33 },
+  'cheese': { calories: 403, protein: 25, carbs: 1.3, fat: 33 },
+  'almonds': { calories: 579, protein: 21, carbs: 22, fat: 50 },
   'tuna': { calories: 132, protein: 28, carbs: 0, fat: 1.3 },
   'salmon': { calories: 208, protein: 20, carbs: 0, fat: 13 },
   'dates': { calories: 282, protein: 2.5, carbs: 75, fat: 0.4 },
@@ -73,6 +97,40 @@ async function lookupOpenFoodFacts(name) {
   };
 }
 
+// USDA FoodData Central: the US government's reference nutrition database --
+// curated and lab-measured, not crowd-submitted like Open Food Facts. Used
+// here for generic/raw foods ("milk", "chicken", "rice") where it's far more
+// reliable than OFF's free-text search, which ranks by text relevance and
+// happily returns an oddball branded product for a one-word query (e.g. a
+// 580kcal/100g "Milk Classic Milk" entry for a bare "milk" search). Falls
+// back to OFF for anything USDA doesn't have (mixed dishes, regional foods).
+// DEMO_KEY works out of the box with a low shared rate limit; set
+// USDA_API_KEY (free, instant signup at fdc.nal.usda.gov/api-key-signup) for
+// production-grade quota.
+async function lookupUsda(name) {
+  const apiKey = process.env.USDA_API_KEY || 'DEMO_KEY';
+  const url = `https://api.nal.usda.gov/fdc/v1/foods/search?query=${encodeURIComponent(name)}&dataType=Foundation,SR%20Legacy&pageSize=1&api_key=${apiKey}`;
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const data = await res.json();
+  const nutrients = data.foods && data.foods[0] && data.foods[0].foodNutrients;
+  if (!nutrients) return null;
+
+  const byNumber = Object.fromEntries(nutrients.map((n) => [n.nutrientNumber, n.value]));
+  // 203 protein, 205 carbs, 204 fat are stable across all food records.
+  // Energy is not: SR Legacy/Branded records use "208" (Energy, kcal), but
+  // newer "Foundation" records replace it with "957"/"958" (Energy, Atwater
+  // General/Specific Factors) instead -- same unit (kcal), different code.
+  const calories = byNumber['208'] ?? byNumber['958'] ?? byNumber['957'];
+  if (calories == null) return null;
+  return {
+    calories,
+    protein: byNumber['203'] || 0,
+    carbs: byNumber['205'] || 0,
+    fat: byNumber['204'] || 0,
+  };
+}
+
 async function lookupOpenFoodFactsBarcode(barcode) {
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json?fields=product_name,brands,nutriments`;
   const res = await fetch(url);
@@ -93,16 +151,28 @@ async function lookupOpenFoodFactsBarcode(barcode) {
 }
 
 // Resolves one parsed item (name/brand/amount/unit from the LLM, or from a
-// barcode lookup) into full macro values, trying OFF then the static
-// fallback table, same precedence calc.js always used.
+// barcode lookup) into full macro values.
+//
+// Precedence depends on whether a brand was given:
+// - Branded ("Almarai milk", "Nutella"): OFF first -- its branded/packaged
+//   product coverage is what it's actually good at -- then fall back to the
+//   generic sources below by bare name.
+// - Generic ("milk", "chicken", "rice"): curated table -> USDA FoodData
+//   Central -> OFF last. OFF's free-text search is unreliable for one-word
+//   generic queries (see lookupUsda's comment), so it's the last resort here,
+//   not the first attempt.
 async function resolveItem({ name, brand, amount, unit }) {
-  const query = brand ? `${brand} ${name}` : name;
   const safeAmount = Number(amount) > 0 ? Number(amount) : 100;
   const safeUnit = unit === 'ml' ? 'ml' : (isLiquid(name) ? 'ml' : 'g');
 
-  let per100 = await lookupOpenFoodFacts(query).catch(() => null);
-  let source = 'openfoodfacts';
+  let per100 = null;
+  let source = null;
   let fallbackName = null;
+
+  if (brand) {
+    per100 = await lookupOpenFoodFacts(`${brand} ${name}`).catch(() => null);
+    if (per100) source = 'openfoodfacts';
+  }
 
   if (!per100) {
     const fb = findFallback(name);
@@ -110,11 +180,23 @@ async function resolveItem({ name, brand, amount, unit }) {
       per100 = fb.data;
       source = 'fallback';
       fallbackName = `${fb.key} (generic)`;
-    } else {
-      per100 = { calories: 0, protein: 0, carbs: 0, fat: 0 };
-      source = 'fallback';
-      fallbackName = `${name} (unknown)`;
     }
+  }
+
+  if (!per100) {
+    per100 = await lookupUsda(name).catch(() => null);
+    if (per100) { source = 'usda'; fallbackName = null; }
+  }
+
+  if (!per100 && !brand) {
+    per100 = await lookupOpenFoodFacts(name).catch(() => null);
+    if (per100) source = 'openfoodfacts';
+  }
+
+  if (!per100) {
+    per100 = { calories: 0, protein: 0, carbs: 0, fat: 0 };
+    source = 'fallback';
+    fallbackName = `${name} (unknown)`;
   }
 
   const factor = safeAmount / 100;
@@ -147,6 +229,7 @@ module.exports = {
   findFallback,
   lookupOpenFoodFacts,
   lookupOpenFoodFactsBarcode,
+  lookupUsda,
   resolveItem,
   totalsOf,
 };
