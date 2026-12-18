@@ -504,7 +504,7 @@
           </table>
         </div>
 
-        <div x-show="items.length" class="mt-3 flex flex-wrap items-center gap-2">
+        <div x-show="items.length && founderMode" x-cloak class="mt-3 flex flex-wrap items-center gap-2">
           <select x-model="selectedMeal" class="h-9 rounded-lg bg-surface border border-hairline text-sm px-3 focus-ring">
             <option value="meal_1">Meal 1</option>
             <option value="meal_2">Meal 2</option>
@@ -513,28 +513,79 @@
           </select>
           <button
             @click="saveToDiary()"
-            :disabled="savingDiary || !user"
+            :disabled="savingDiary || !user || !isToday"
+            :title="!isToday ? 'Switch to today to log new entries' : ''"
             class="btn-press px-4 h-9 rounded-lg bg-raised border border-hairline text-sm hover:border-accent/40 transition-colors focus-ring disabled:opacity-50"
           >
             <span x-text="savingDiary ? 'Saving…' : 'Save to diary'"></span>
           </button>
-          <span x-show="diarySaved" x-cloak class="text-xs text-positive">Saved to today's diary</span>
+          <span x-show="diarySaved" x-cloak class="text-xs text-positive">Saved</span>
         </div>
       </div>
 
       <!-- BUDDY -->
-      <div x-show="buddyMessage" x-cloak class="fade-rise mt-6 flex items-start gap-3 rounded-xl border border-hairline bg-surface px-4 py-3.5 text-left">
+      <div x-show="buddyMessage && founderMode" x-cloak class="fade-rise mt-6 flex items-start gap-3 rounded-xl border border-hairline bg-surface px-4 py-3.5 text-left">
         <span class="shrink-0 w-8 h-8 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center text-base" aria-hidden="true">🧭</span>
         <p class="text-sm text-text-secondary" x-text="buddyMessage"></p>
       </div>
 
-      <!-- TODAY'S DIARY -->
-      <div x-show="user && diaryByMeal.length" x-cloak class="fade-rise mt-8 text-left">
-        <div class="flex items-center justify-between mb-2">
-          <h2 class="text-lg font-medium tracking-tight text-text-primary">Today's diary</h2>
-          <span class="text-xs text-text-muted num" x-text="diaryTotalCalories.toFixed(0) + ' kcal'"></span>
+      <!-- DIARY + PROGRESS (founder mode only) -->
+      <div x-show="user && founderMode" x-cloak class="fade-rise mt-8 text-left">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <button type="button" @click="shiftDay(-1)" aria-label="Previous day" class="w-7 h-7 flex items-center justify-center rounded-md text-text-secondary hover:text-text-primary hover:bg-raised transition-colors focus-ring">
+              <svg viewBox="0 0 24 24" class="w-[14px] h-[14px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 class="text-lg font-medium tracking-tight text-text-primary w-28 text-center" x-text="dayLabel"></h2>
+            <button type="button" @click="shiftDay(1)" :disabled="isToday" aria-label="Next day" class="w-7 h-7 flex items-center justify-center rounded-md text-text-secondary hover:text-text-primary hover:bg-raised transition-colors focus-ring disabled:opacity-30">
+              <svg viewBox="0 0 24 24" class="w-[14px] h-[14px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+          <button type="button" @click="settingsOpen = !settingsOpen" class="text-xs text-text-muted hover:text-text-primary transition-colors">Targets</button>
         </div>
-        <div class="rounded-xl border border-hairline divide-y divide-hairline">
+
+        <!-- TARGETS SETTINGS -->
+        <div x-show="settingsOpen" x-cloak class="mb-5 rounded-xl border border-hairline p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label class="text-xs text-text-muted">Calories<input type="number" x-model.number="targets.calories" class="mt-1 w-full h-9 rounded-lg bg-surface border border-hairline focus-ring px-2 text-sm num"></label>
+          <label class="text-xs text-text-muted">Protein (g)<input type="number" x-model.number="targets.protein" class="mt-1 w-full h-9 rounded-lg bg-surface border border-hairline focus-ring px-2 text-sm num"></label>
+          <label class="text-xs text-text-muted">Carbs (g)<input type="number" x-model.number="targets.carbs" class="mt-1 w-full h-9 rounded-lg bg-surface border border-hairline focus-ring px-2 text-sm num"></label>
+          <label class="text-xs text-text-muted">Fat (g)<input type="number" x-model.number="targets.fat" class="mt-1 w-full h-9 rounded-lg bg-surface border border-hairline focus-ring px-2 text-sm num"></label>
+          <button type="button" @click="saveTargets()" class="col-span-2 sm:col-span-4 btn-press h-9 rounded-lg bg-accent hover:bg-accent-hover text-bg font-medium text-sm transition-colors focus-ring">Save targets</button>
+        </div>
+
+        <!-- RADIAL PROGRESS -->
+        <div class="rounded-xl border border-hairline p-5 flex flex-col sm:flex-row items-center gap-6">
+          <div class="relative w-32 h-32 shrink-0">
+            <svg viewBox="0 0 120 120" class="w-32 h-32 -rotate-90">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(245,238,247,0.08)" stroke-width="10"/>
+              <circle
+                cx="60" cy="60" r="52" fill="none" stroke="#f0c419" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="326.7"
+                :stroke-dashoffset="326.7 * (1 - Math.min(diaryTotalCalories / (targets.calories || 1), 1))"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="num text-xl font-medium text-text-primary" x-text="Math.round(diaryTotalCalories)"></span>
+              <span class="text-[11px] text-text-muted" x-text="'of ' + targets.calories + ' kcal'"></span>
+            </div>
+          </div>
+          <div class="flex-1 w-full space-y-2.5">
+            <template x-for="macro in ['protein', 'carbs', 'fat']" :key="macro">
+              <div>
+                <div class="flex items-center justify-between text-xs text-text-muted mb-1">
+                  <span class="capitalize" x-text="macro"></span>
+                  <span class="num" x-text="Math.round(diaryTotalMacro(macro)) + ' / ' + targets[macro] + 'g'"></span>
+                </div>
+                <div class="h-1.5 rounded-full bg-raised overflow-hidden">
+                  <div class="h-full rounded-full bg-accent" :style="'width:' + Math.min(diaryTotalMacro(macro) / (targets[macro] || 1) * 100, 100) + '%'"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- MEAL ENTRIES -->
+        <div x-show="diaryByMeal.length" x-cloak class="mt-4 rounded-xl border border-hairline divide-y divide-hairline">
           <template x-for="group in diaryByMeal" :key="group.meal">
             <div class="px-4 py-3">
               <div class="flex items-center justify-between text-xs text-text-muted mb-1.5">
@@ -550,6 +601,7 @@
             </div>
           </template>
         </div>
+        <p x-show="!diaryByMeal.length" x-cloak class="mt-4 text-sm text-text-muted text-center py-6 rounded-xl border border-hairline">Nothing logged this day.</p>
       </div>
 
     </div>
@@ -705,10 +757,47 @@ const sb = (SUPABASE_URL.startsWith('http') && window.supabase)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
   : null;
 
-function todayRange() {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  return start.toISOString();
+// The diary/radial-progress UI is founder-only -- visit once with
+// ?mode=founder to flip it on for this browser/device, then it's just a
+// localStorage flag from then on. This is visibility, not security: anyone
+// reading the page source could find the param. That's fine here -- it only
+// reveals a UI section, never another visitor's data (each anonymous
+// Supabase session is already isolated by RLS, so even a guessed flag only
+// ever shows *that browser's own* empty diary).
+const FOUNDER_STORAGE_KEY = 'kcalsay_founder';
+
+// 'YYYY-MM-DD' from a Date's own LOCAL calendar fields -- never toISOString()
+// for this, which reads UTC and silently shifts the date by a day whenever
+// local time is close enough to midnight that UTC has already rolled over
+// (or hasn't yet). That bug compounds across repeated shiftDay() calls.
+function dateStr(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function todayStr() {
+  return dateStr(new Date());
+}
+
+function addDays(dateStrValue, delta) {
+  const [y, m, d] = dateStrValue.split('-').map(Number);
+  const date = new Date(y, m - 1, d); // local midnight
+  date.setDate(date.getDate() + delta);
+  return dateStr(date);
+}
+
+// Bounds for one calendar day in local time, for the diary's logged_at range
+// query -- 'YYYY-MM-DD' in, [start, end) ISO timestamps out. Unlike the
+// date-string helpers above, toISOString() here is correct and necessary:
+// this needs actual UTC instants to compare against logged_at (timestamptz),
+// not a date string.
+function dayBounds(dateStrValue) {
+  const start = new Date(`${dateStrValue}T00:00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { start: start.toISOString(), end: end.toISOString() };
 }
 
 function calorieTool() {
@@ -760,6 +849,12 @@ function calorieTool() {
     diarySaved: false,
     diaryEntries: [],
     buddyMessage: '',
+
+    founderMode: false,
+    settingsOpen: false,
+    selectedDate: todayStr(),
+    targets: { calories: 2000, protein: 150, carbs: 200, fat: 65 },
+
     get diaryByMeal() {
       const order = ['meal_1', 'meal_2', 'meal_3', 'meal_4'];
       const groups = order.map((meal) => ({ meal, entries: [], calories: 0 }));
@@ -775,8 +870,25 @@ function calorieTool() {
       return this.diaryEntries.reduce((sum, e) => sum + e.calories, 0);
     },
 
+    diaryTotalMacro(macro) {
+      return this.diaryEntries.reduce((sum, e) => sum + (e[macro] || 0), 0);
+    },
+
+    get isToday() {
+      return this.selectedDate === todayStr();
+    },
+
+    get dayLabel() {
+      if (this.isToday) return 'Today';
+      if (this.selectedDate === addDays(todayStr(), -1)) return 'Yesterday';
+      const [y, m, d] = this.selectedDate.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    },
+
     init() {
       this.isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      this.checkFounderMode();
+      this.loadTargets();
       this.initAccount();
       // Moonshine's default build needs SharedArrayBuffer, which needs the
       // page to be cross-origin isolated (see the COEP header in netlify.toml).
@@ -1071,11 +1183,33 @@ function calorieTool() {
       return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
     },
 
+    checkFounderMode() {
+      const params = new URLSearchParams(location.search);
+      if (params.get('mode') === 'founder') {
+        localStorage.setItem(FOUNDER_STORAGE_KEY, '1');
+        params.delete('mode');
+        history.replaceState({}, '', location.pathname + (params.toString() ? `?${params}` : ''));
+      }
+      this.founderMode = localStorage.getItem(FOUNDER_STORAGE_KEY) === '1';
+    },
+
+    loadTargets() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('kcalsay_targets') || 'null');
+        if (saved) this.targets = { ...this.targets, ...saved };
+      } catch { /* malformed localStorage value -- keep the defaults */ }
+    },
+
+    saveTargets() {
+      localStorage.setItem('kcalsay_targets', JSON.stringify(this.targets));
+      this.settingsOpen = false;
+    },
+
     async initAccount() {
       if (!sb) return; // SUPABASE_URL/ANON_KEY not filled in yet.
       const { data: { session } } = await sb.auth.getSession();
       this.user = session?.user || (await sb.auth.signInAnonymously()).data?.user || null;
-      if (!this.user) return;
+      if (!this.user || !this.founderMode) return; // diary is founder-only; skip the query for everyone else
       await this.loadDiary();
       // Greet a returning user with what's already logged today, so the
       // buddy feels present even before they've said anything this visit.
@@ -1086,12 +1220,21 @@ function calorieTool() {
     },
 
     async loadDiary() {
+      const { start, end } = dayBounds(this.selectedDate);
       const { data, error } = await sb
         .from('diary_entries')
         .select('*')
-        .gte('logged_at', todayRange())
+        .gte('logged_at', start)
+        .lt('logged_at', end)
         .order('logged_at', { ascending: true });
       if (!error) this.diaryEntries = data || [];
+    },
+
+    async shiftDay(delta) {
+      const next = addDays(this.selectedDate, delta);
+      if (next > todayStr()) return; // never browse into the future
+      this.selectedDate = next;
+      await this.loadDiary();
     },
 
     async saveToDiary() {
@@ -1114,7 +1257,14 @@ function calorieTool() {
       if (!error) {
         this.diarySaved = true;
         await this.loadDiary();
-        this.buddyMessage = this.buddyLine();
+        // Not buddyLine() here -- loadDiary() just reloaded diaryEntries to
+        // *include* what was saved above, so diaryTotalCalories alone is
+        // already the full today's total. buddyLine() adds this.totals on
+        // top too, which is correct before a save (diaryEntries doesn't yet
+        // include the pending items there) but would double-count here.
+        const kcal = Math.round(this.totals.calories);
+        const todaySoFar = Math.round(this.diaryTotalCalories);
+        this.buddyMessage = `That's ${kcal} kcal — ${todaySoFar} kcal logged today so far. Keep it up.`;
       }
     },
 
