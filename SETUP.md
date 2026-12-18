@@ -9,16 +9,18 @@ Netlify dashboard → Site settings → Environment variables → add
 than pasting it in chat — it's a secret, unlike the Supabase key below.
 
 ## 2. Supabase (diary + weight history) — done
-Done directly in the `dashprompts` Supabase project (the one already logged
-in): anonymous sign-ins were already enabled, `supabase/schema.sql` has been
-run (`weigh_ins` + `diary_entries` tables, RLS policies), and the Project URL
-+ publishable key are already in `index.html`.
+kcalsay has its own dedicated Supabase project now (`kcalsay`, under the same
+DashPrompts org, still on the Free plan — a second free project adds no
+cost): anonymous sign-ins enabled, `supabase/schema.sql` run (`weigh_ins` +
+`diary_entries` tables, RLS policies), and the Project URL + publishable key
+are in `index.html`.
 
-Note: this reuses an existing Supabase project that also runs another app
-(`DashPrompts` — it already had `profiles`/`anon_usage` tables). Nothing of
-that app was touched, but if you'd rather keep kcalsay's data in its own
-project, spin up a new free Supabase project and re-point `SUPABASE_URL` /
-`SUPABASE_ANON_KEY` at it, then re-run `supabase/schema.sql` there instead.
+(Earlier this reused the `dashprompts` project directly, which turned out to
+break: that project's own `handle_new_user()` trigger inserts a row into
+`public.profiles(id, email)` on every new `auth.users` row, and anonymous
+users have no email — so every anonymous sign-in failed with "Database error
+creating anonymous user". Moved to a separate project instead of patching
+another app's trigger.)
 
 Without the Anthropic key, every `/api/*` call fails (there's no deterministic
 fallback anymore — the old regex parser was removed). The diary/weight UI
