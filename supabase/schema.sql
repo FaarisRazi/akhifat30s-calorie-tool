@@ -50,3 +50,41 @@ create policy "own diary_entries" on public.diary_entries
 -- it's added explicitly.
 grant select, insert, update, delete on public.weigh_ins to authenticated;
 grant select, insert, update, delete on public.diary_entries to authenticated;
+
+-- Per-user daily counter for the Claude-calling endpoints (/api/calc,
+-- /api/photo). Every real AI parse costs us real money; without this, anyone
+-- who finds the endpoint (not just the UI) can call it in a loop for free.
+-- increment_api_usage() is the only way a client touches this table -- one
+-- atomic upsert, no read-then-write race under concurrent requests.
+create table if not exists public.api_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null default current_date,
+  count int not null default 0,
+  primary key (user_id, day)
+);
+
+alter table public.api_usage enable row level security;
+
+drop policy if exists "own api_usage" on public.api_usage;
+create policy "own api_usage" on public.api_usage
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+grant select, insert, update, delete on public.api_usage to authenticated;
+
+create or replace function public.increment_api_usage()
+returns int
+language plpgsql
+security invoker
+as $$
+declare
+  new_count int;
+begin
+  insert into public.api_usage (user_id, day, count)
+  values (auth.uid(), current_date, 1)
+  on conflict (user_id, day) do update set count = public.api_usage.count + 1
+  returning count into new_count;
+  return new_count;
+end;
+$$;
+
+grant execute on function public.increment_api_usage() to authenticated;

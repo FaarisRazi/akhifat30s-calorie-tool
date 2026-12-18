@@ -3,7 +3,7 @@
 
 const FALLBACKS = {
   'chicken breast': { calories: 165, protein: 31, carbs: 0, fat: 3.6 },
-  'chicken': { calories: 215, protein: 27, carbs: 0, fat: 11 }, // generic/mixed cut, skin on
+  'chicken': { calories: 165, protein: 31, carbs: 0, fat: 3.6 }, // bare "chicken" assumed to mean breast, same as MyFitnessPal/Yazio-style defaults
   'chicken thigh': { calories: 209, protein: 26, carbs: 0, fat: 10.9 },
   'turkey breast': { calories: 135, protein: 30, carbs: 0, fat: 1 },
   'ground beef': { calories: 254, protein: 17, carbs: 0, fat: 20 },

@@ -1,5 +1,6 @@
 const { extractFoodItems } = require('./lib/claude');
 const { resolveItem, totalsOf } = require('./lib/nutrition');
+const { checkAndIncrementUsage, DAILY_LIMIT } = require('./lib/rateLimit');
 
 const SYSTEM_PROMPT = `You are a food-logging parser for a calorie tracking app. The user dictated or typed a list of foods they ate -- possibly with speech-to-text errors, brand names, and up to around 30 items in one go, separated by commas, periods, or just run together.
 
@@ -13,7 +14,7 @@ exports.handler = async (event) => {
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   };
 
   if (event.httpMethod === 'OPTIONS') {
@@ -28,6 +29,11 @@ exports.handler = async (event) => {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return { statusCode: 500, headers, body: 'ANTHROPIC_API_KEY is not configured' };
+  }
+
+  const usage = await checkAndIncrementUsage(event.headers.authorization);
+  if (!usage.ok) {
+    return { statusCode: 429, headers, body: `You've hit today's ${DAILY_LIMIT}-log limit — try again tomorrow.` };
   }
 
   try {

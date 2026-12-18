@@ -958,7 +958,11 @@ function calorieTool() {
       this.diarySaved = false;
 
       try {
-        const res = await fetch(`/api/calc?text=${encodeURIComponent(text)}`);
+        const res = await fetch(`/api/calc?text=${encodeURIComponent(text)}`, { headers: await this.authHeaders() });
+        if (res.status === 429) {
+          this.micError = await res.text();
+          return;
+        }
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
         if (!data.items || !data.items.length) {
@@ -1057,6 +1061,16 @@ function calorieTool() {
 
     // --- Account, diary and weight (Supabase) ---------------------------
 
+    // Lets /api/calc and /api/photo attribute each call to a user for the
+    // per-day rate limit (supabase/schema.sql's api_usage table). Returns {}
+    // when there's no session yet -- those endpoints fail OPEN without a
+    // token, so logging still works, just without the per-user cap.
+    async authHeaders() {
+      if (!sb) return {};
+      const { data: { session } } = await sb.auth.getSession();
+      return session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
+    },
+
     async initAccount() {
       if (!sb) return; // SUPABASE_URL/ANON_KEY not filled in yet.
       const { data: { session } } = await sb.auth.getSession();
@@ -1118,6 +1132,10 @@ function calorieTool() {
         const res = code
           ? await fetch(`/api/barcode?code=${encodeURIComponent(code)}`)
           : await this.sendPhoto(file);
+        if (res.status === 429) {
+          this.micError = await res.text();
+          return;
+        }
         if (!res.ok) throw new Error(await res.text());
         const data = await res.json();
         if (!data.items || !data.items.length) {
@@ -1147,7 +1165,8 @@ function calorieTool() {
       }
     },
 
-    sendPhoto(file) {
+    async sendPhoto(file) {
+      const authHeaders = await this.authHeaders();
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = reject;
@@ -1155,7 +1174,7 @@ function calorieTool() {
           const base64 = reader.result.split(',')[1];
           fetch('/api/photo', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
             body: JSON.stringify({ image: base64, mediaType: file.type || 'image/jpeg' }),
           }).then(resolve, reject);
         };
