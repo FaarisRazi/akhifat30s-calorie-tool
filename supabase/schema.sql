@@ -88,3 +88,31 @@ end;
 $$;
 
 grant execute on function public.increment_api_usage() to authenticated;
+
+-- Waitlist: email captured unconditionally on join (never held hostage by
+-- the questionnaire below it), the 4 quick questions are a pure bonus
+-- update on the same row afterward -- skippable, and skipping never costs
+-- the lead. Scoped to the visitor's own anonymous user_id so one visitor
+-- can never read or overwrite another's row, the same pattern as every
+-- other table here.
+create table if not exists public.waitlist (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  email text not null,
+  goal text,
+  current_tracker text,
+  quit_reason text,
+  wants_weight_tracking text,
+  other_notes text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists waitlist_user_idx on public.waitlist (user_id);
+
+alter table public.waitlist enable row level security;
+
+drop policy if exists "own waitlist row" on public.waitlist;
+create policy "own waitlist row" on public.waitlist
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+grant select, insert, update on public.waitlist to authenticated;
