@@ -8,6 +8,26 @@ Netlify dashboard → Site settings → Environment variables → add
 `netlify/functions/photo.js`. Set it directly in the Netlify dashboard rather
 than pasting it in chat — it's a secret, unlike the Supabase key below.
 
+## 1b. AWS Bedrock (optional — routes Claude calls to AWS credits instead of the Anthropic account)
+Add these to Netlify env vars to switch `extractFoodItems` (`lib/claude.js`)
+over to calling Claude via Bedrock Runtime (`lib/bedrock.js` + a hand-rolled
+SigV4 signer in `lib/aws-sigv4.js` — no AWS SDK, this project has no
+package.json at all). **Both** `ANTHROPIC_API_KEY` and these must be set;
+if the AWS ones are missing, behavior is unchanged (calls go to Anthropic
+directly) — this is a safe, additive switch, not a replacement.
+
+- `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` — from a dedicated IAM user
+  (e.g. `kcalsay-bedrock`), **not** the root/Builder ID login. Scope its
+  policy to `bedrock:InvokeModel` on just the Claude Haiku 4.5 inference
+  profile + foundation model ARNs (see chat for the exact policy JSON).
+- `AWS_REGION` — defaults to `eu-north-1` (this AWS account's locked region).
+- `BEDROCK_MODEL_ID` — defaults to the confirmed-working
+  `eu.anthropic.claude-haiku-4-5-20251001-v1:0` cross-region inference
+  profile (not the bare foundation-model ID — this model requires it).
+
+Run `node netlify/functions/lib/aws-sigv4.test.js` after touching the signer
+to re-check the encoding logic before trusting it against a real call.
+
 ## 2. Supabase (diary + weight history) — done
 kcalsay has its own dedicated Supabase project now (`kcalsay`, under the same
 DashPrompts org, still on the Free plan — a second free project adds no

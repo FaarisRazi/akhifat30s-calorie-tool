@@ -1,6 +1,12 @@
 // Thin wrapper around the Anthropic Messages API, used by calc.js (voice/text)
 // and photo.js (camera). No SDK dependency -- plain fetch, forcing a single
 // tool call so the response is always structured JSON, never prose to parse.
+//
+// If AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are set, calls route through
+// Bedrock instead (billed to AWS credits, not the Anthropic account) -- see
+// bedrock.js. Until those env vars exist, behavior is identical to before.
+
+const { invokeBedrockClaude } = require('./bedrock');
 
 const MODEL = 'claude-haiku-4-5-20251001';
 
@@ -38,6 +44,21 @@ const LOG_ITEMS_TOOL = {
 };
 
 async function extractFoodItems({ apiKey, system, content }) {
+  if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
+    const data = await invokeBedrockClaude({
+      system,
+      content,
+      tools: [LOG_ITEMS_TOOL],
+      toolChoice: { type: 'tool', name: 'log_food_items' },
+      maxTokens: 2048,
+    });
+    const toolUse = (data.content || []).find((b) => b.type === 'tool_use');
+    if (!toolUse || !Array.isArray(toolUse.input?.items)) {
+      throw new Error('Claude (via Bedrock) did not return structured food items');
+    }
+    return toolUse.input.items;
+  }
+
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
