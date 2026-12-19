@@ -16,11 +16,19 @@ package.json at all). **Both** `ANTHROPIC_API_KEY` and these must be set;
 if the AWS ones are missing, behavior is unchanged (calls go to Anthropic
 directly) — this is a safe, additive switch, not a replacement.
 
-- `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` — from a dedicated IAM user
-  (e.g. `kcalsay-bedrock`), **not** the root/Builder ID login. Scope its
-  policy to `bedrock:InvokeModel` on just the Claude Haiku 4.5 inference
+- `BEDROCK_ACCESS_KEY_ID` / `BEDROCK_SECRET_ACCESS_KEY` — from a dedicated
+  IAM user (e.g. `kcalsay-bedrock`), **not** the root/Builder ID login. Scope
+  its policy to `bedrock:InvokeModel` on just the Claude Haiku 4.5 inference
   profile + foundation model ARNs (see chat for the exact policy JSON).
-- `AWS_REGION` — defaults to `eu-north-1` (this AWS account's locked region).
+  **Deliberately not named `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`** —
+  those names are reserved by the AWS Lambda runtime that Netlify Functions
+  run on. Every function execution has its own ambient (and unrelated)
+  values for them automatically, which once made this code wrongly think
+  Bedrock was configured when nothing had been set — the request then failed
+  against Netlify's own backend AWS account instead of any account we
+  control. Lost real time tracing that down; never use the `AWS_` prefix for
+  anything here.
+- `BEDROCK_REGION` — defaults to `eu-north-1` (this AWS account's locked region).
 - `BEDROCK_MODEL_ID` — defaults to the confirmed-working
   `eu.anthropic.claude-haiku-4-5-20251001-v1:0` cross-region inference
   profile (not the bare foundation-model ID — this model requires it).

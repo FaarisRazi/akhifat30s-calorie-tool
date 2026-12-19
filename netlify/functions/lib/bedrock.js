@@ -1,13 +1,22 @@
 // Calls Claude through Amazon Bedrock Runtime instead of Anthropic directly,
 // so usage draws down AWS credits instead of the Anthropic account. Only
-// used when AWS credentials are present in the environment (see claude.js) --
-// Bedrock's Anthropic Messages API mirrors the direct API's request/response
-// shape (content blocks, tool_use), just without a top-level "model" field
-// (the model is in the URL) and with "anthropic_version" instead.
+// used when BEDROCK_ACCESS_KEY_ID/BEDROCK_SECRET_ACCESS_KEY are set (see
+// claude.js) -- Bedrock's Anthropic Messages API mirrors the direct API's
+// request/response shape (content blocks, tool_use), just without a
+// top-level "model" field (the model is in the URL) and with
+// "anthropic_version" instead.
+//
+// Deliberately NOT named AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY/AWS_REGION:
+// those are reserved by the AWS Lambda runtime that Netlify Functions run
+// on, and are ALWAYS present (ambient temporary credentials for the
+// function's own execution role, unrelated to Bedrock) -- using those names
+// made this code think Bedrock was configured when it never was, and the
+// real request failed against Netlify's own backend AWS account instead of
+// any account we control.
 
 const { signRequest } = require('./aws-sigv4');
 
-const REGION = process.env.AWS_REGION || 'eu-north-1';
+const REGION = process.env.BEDROCK_REGION || 'eu-north-1';
 // Cross-region inference profile ID (required for this model in this
 // account), not the bare foundation-model ID -- confirmed via the Bedrock
 // console's "Open in playground" link for Claude Haiku 4.5 in eu-north-1.
@@ -15,9 +24,8 @@ const MODEL_ID = process.env.BEDROCK_MODEL_ID || 'eu.anthropic.claude-haiku-4-5-
 const HOST = `bedrock-runtime.${REGION}.amazonaws.com`;
 
 async function invokeBedrockClaude({ system, content, tools, toolChoice, maxTokens = 2048 }) {
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
-  const sessionToken = process.env.AWS_SESSION_TOKEN; // unused for long-lived IAM user keys
+  const accessKeyId = process.env.BEDROCK_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.BEDROCK_SECRET_ACCESS_KEY;
 
   const body = JSON.stringify({
     anthropic_version: 'bedrock-2023-05-31',
@@ -40,7 +48,6 @@ async function invokeBedrockClaude({ system, content, tools, toolChoice, maxToke
     body,
     accessKeyId,
     secretAccessKey,
-    sessionToken,
   });
 
   const res = await fetch(`https://${HOST}${path}`, { method: 'POST', headers, body });
@@ -57,9 +64,8 @@ async function invokeBedrockClaude({ system, content, tools, toolChoice, maxToke
 // (e.g. "invalid model identifier") can be traced to "wrong account/region"
 // vs. "wrong model ID" without guessing. Read-only, zero-cost AWS call.
 async function whoAmI() {
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
-  const sessionToken = process.env.AWS_SESSION_TOKEN;
+  const accessKeyId = process.env.BEDROCK_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.BEDROCK_SECRET_ACCESS_KEY;
   const host = `sts.${REGION}.amazonaws.com`;
   const body = 'Action=GetCallerIdentity&Version=2011-06-15';
 
@@ -71,7 +77,6 @@ async function whoAmI() {
     body,
     accessKeyId,
     secretAccessKey,
-    sessionToken,
     contentType: 'application/x-www-form-urlencoded',
   });
 

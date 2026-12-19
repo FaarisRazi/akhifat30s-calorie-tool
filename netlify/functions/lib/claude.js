@@ -2,9 +2,12 @@
 // and photo.js (camera). No SDK dependency -- plain fetch, forcing a single
 // tool call so the response is always structured JSON, never prose to parse.
 //
-// If AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY are set, calls route through
-// Bedrock instead (billed to AWS credits, not the Anthropic account) -- see
-// bedrock.js. Until those env vars exist, behavior is identical to before.
+// If BEDROCK_ACCESS_KEY_ID/BEDROCK_SECRET_ACCESS_KEY are set, calls route
+// through Bedrock instead (billed to AWS credits, not the Anthropic account)
+// -- see bedrock.js. Until those env vars exist, behavior is identical to
+// before. (Deliberately not AWS_*: those names are reserved by the Lambda
+// runtime Netlify Functions run on and are always present regardless of
+// configuration -- see bedrock.js for what that caused.)
 
 const { invokeBedrockClaude, whoAmI } = require('./bedrock');
 
@@ -44,7 +47,7 @@ const LOG_ITEMS_TOOL = {
 };
 
 async function extractFoodItems({ apiKey, system, content }) {
-  if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
+  if (process.env.BEDROCK_ACCESS_KEY_ID && process.env.BEDROCK_SECRET_ACCESS_KEY) {
     // Bedrock is a cost optimization, not a dependency -- any failure here
     // (bad credentials, wrong region, Bedrock downtime) must fall through to
     // the direct Anthropic call below, never take down the whole feature.
