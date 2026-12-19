@@ -6,7 +6,7 @@
 // Bedrock instead (billed to AWS credits, not the Anthropic account) -- see
 // bedrock.js. Until those env vars exist, behavior is identical to before.
 
-const { invokeBedrockClaude } = require('./bedrock');
+const { invokeBedrockClaude, whoAmI } = require('./bedrock');
 
 const MODEL = 'claude-haiku-4-5-20251001';
 
@@ -63,6 +63,11 @@ async function extractFoodItems({ apiKey, system, content }) {
       return toolUse.input.items;
     } catch (err) {
       console.error('Bedrock call failed, falling back to direct Anthropic API:', err);
+      try {
+        console.error('Bedrock credentials belong to:', await whoAmI());
+      } catch (whoAmIErr) {
+        console.error('Could not identify Bedrock credentials either:', whoAmIErr);
+      }
     }
   }
 

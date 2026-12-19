@@ -52,4 +52,33 @@ async function invokeBedrockClaude({ system, content, tools, toolChoice, maxToke
   return res.json();
 }
 
-module.exports = { invokeBedrockClaude };
+// Diagnostic only, never thrown: identifies which AWS account/user the
+// configured credentials actually belong to, so a confusing Bedrock error
+// (e.g. "invalid model identifier") can be traced to "wrong account/region"
+// vs. "wrong model ID" without guessing. Read-only, zero-cost AWS call.
+async function whoAmI() {
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY;
+  const sessionToken = process.env.AWS_SESSION_TOKEN;
+  const host = `sts.${REGION}.amazonaws.com`;
+  const body = 'Action=GetCallerIdentity&Version=2011-06-15';
+
+  const headers = signRequest({
+    host,
+    path: '/',
+    region: REGION,
+    service: 'sts',
+    body,
+    accessKeyId,
+    secretAccessKey,
+    sessionToken,
+    contentType: 'application/x-www-form-urlencoded',
+  });
+
+  const res = await fetch(`https://${host}/`, { method: 'POST', headers, body });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`STS GetCallerIdentity ${res.status}: ${text}`);
+  return text;
+}
+
+module.exports = { invokeBedrockClaude, whoAmI };

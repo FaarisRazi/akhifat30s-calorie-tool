@@ -28,7 +28,7 @@ function sha256Hex(data) {
 
 // Signs a POST request and returns the headers to send alongside it.
 // `path` is the literal (unencoded) request path, e.g. "/model/foo:0/invoke".
-function signRequest({ method = 'POST', host, path, region, service, body, accessKeyId, secretAccessKey, sessionToken }) {
+function signRequest({ method = 'POST', host, path, region, service, body, accessKeyId, secretAccessKey, sessionToken, contentType = 'application/json' }) {
   const now = new Date();
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, ''); // YYYYMMDDTHHMMSSZ
   const dateStamp = amzDate.slice(0, 8); // YYYYMMDD
@@ -36,7 +36,7 @@ function signRequest({ method = 'POST', host, path, region, service, body, acces
 
   const headers = {
     host,
-    'content-type': 'application/json',
+    'content-type': contentType,
     'x-amz-date': amzDate,
     'x-amz-content-sha256': payloadHash,
   };
