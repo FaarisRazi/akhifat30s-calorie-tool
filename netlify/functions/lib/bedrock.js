@@ -33,7 +33,10 @@ async function invokeBedrockClaude({ system, content, tools, toolChoice, maxToke
     host: HOST,
     path,
     region: REGION,
-    service: 'bedrock-runtime',
+    // AWS's own InvokeModel error (not the general SigV4 reference docs,
+    // which say "bedrock-runtime") confirmed the SigV4 credential scope must
+    // be 'bedrock': "Credential should be scoped to correct service: 'bedrock'."
+    service: 'bedrock',
     body,
     accessKeyId,
     secretAccessKey,

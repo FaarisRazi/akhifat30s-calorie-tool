@@ -28,7 +28,7 @@ const headers = signRequest({
   host: 'bedrock-runtime.eu-north-1.amazonaws.com',
   path: '/model/eu.anthropic.claude-haiku-4-5-20251001-v1:0/invoke',
   region: 'eu-north-1',
-  service: 'bedrock-runtime',
+  service: 'bedrock',
   body,
   accessKeyId: 'AKIDEXAMPLE',
   secretAccessKey: 'secret',
@@ -36,7 +36,7 @@ const headers = signRequest({
 
 // Headers that must be signed, sorted alphabetically.
 assert.strictEqual(headers['x-amz-content-sha256'], crypto.createHash('sha256').update(body, 'utf8').digest('hex'));
-assert.match(headers.authorization, /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-north-1\/bedrock-runtime\/aws4_request, /);
+assert.match(headers.authorization, /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-north-1\/bedrock\/aws4_request, /);
 assert.match(headers.authorization, /SignedHeaders=content-type;host;x-amz-content-sha256;x-amz-date, /);
 assert.match(headers.authorization, /Signature=[0-9a-f]{64}$/);
 

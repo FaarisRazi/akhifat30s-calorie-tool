@@ -45,18 +45,25 @@ const LOG_ITEMS_TOOL = {
 
 async function extractFoodItems({ apiKey, system, content }) {
   if (process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY) {
-    const data = await invokeBedrockClaude({
-      system,
-      content,
-      tools: [LOG_ITEMS_TOOL],
-      toolChoice: { type: 'tool', name: 'log_food_items' },
-      maxTokens: 2048,
-    });
-    const toolUse = (data.content || []).find((b) => b.type === 'tool_use');
-    if (!toolUse || !Array.isArray(toolUse.input?.items)) {
-      throw new Error('Claude (via Bedrock) did not return structured food items');
+    // Bedrock is a cost optimization, not a dependency -- any failure here
+    // (bad credentials, wrong region, Bedrock downtime) must fall through to
+    // the direct Anthropic call below, never take down the whole feature.
+    try {
+      const data = await invokeBedrockClaude({
+        system,
+        content,
+        tools: [LOG_ITEMS_TOOL],
+        toolChoice: { type: 'tool', name: 'log_food_items' },
+        maxTokens: 2048,
+      });
+      const toolUse = (data.content || []).find((b) => b.type === 'tool_use');
+      if (!toolUse || !Array.isArray(toolUse.input?.items)) {
+        throw new Error('Claude (via Bedrock) did not return structured food items');
+      }
+      return toolUse.input.items;
+    } catch (err) {
+      console.error('Bedrock call failed, falling back to direct Anthropic API:', err);
     }
-    return toolUse.input.items;
   }
 
   const res = await fetch('https://api.anthropic.com/v1/messages', {
