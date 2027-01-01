@@ -60,7 +60,39 @@ const FALLBACKS = {
   // is packaged/branded foods), so they always fell through to "(unknown)".
   // Generic chicken biryani average, varies by recipe/meat.
   'biryani': { calories: 165, protein: 8, carbs: 20, fat: 6 },
+  // Foods whose names contain another entry ("watermelon"/"water"), plus the
+  // raw versions of staples listed cooked above. Kept here because USDA's
+  // search answers "dry rice" with rice noodles.
+  'watermelon': { calories: 30, protein: 0.6, carbs: 7.6, fat: 0.2 },
+  'pineapple': { calories: 50, protein: 0.5, carbs: 13.1, fat: 0.1 },
+  'eggplant': { calories: 25, protein: 1, carbs: 5.9, fat: 0.2 },
+  'coconut water': { calories: 19, protein: 0.7, carbs: 3.7, fat: 0.2 },
+  'egg white': { calories: 52, protein: 10.9, carbs: 0.7, fat: 0.2 },
+  'fried egg': { calories: 196, protein: 13.6, carbs: 0.8, fat: 14.8 },
+  'almond butter': { calories: 614, protein: 21, carbs: 18.8, fat: 55.5 },
+  'cheddar cheese': { calories: 403, protein: 25, carbs: 1.3, fat: 33 },
+  'raw rice': { calories: 365, protein: 7.1, carbs: 80, fat: 0.7 },
+  'raw white rice': { calories: 365, protein: 7.1, carbs: 80, fat: 0.7 },
+  'raw pasta': { calories: 371, protein: 13, carbs: 74.7, fat: 1.5 },
+  'raw chicken breast': { calories: 120, protein: 22.5, carbs: 0, fat: 2.6 },
 };
+
+// Entries above that hold cooked values, so "raw"/"dry" must not match them.
+const COOKED_ENTRIES = new Set(['chicken breast', 'chicken', 'chicken thigh', 'turkey breast', 'beef', 'shrimp', 'white rice', 'rice', 'brown rice', 'quinoa', 'lentils', 'chickpeas', 'black beans', 'pasta', 'tuna']);
+
+// Words that don't change which entry a food is. "fried" is deliberately
+// absent: it adds fat, so it needs its own value.
+const COOKING_WORDS = new Set(['cooked', 'boiled', 'hard', 'soft', 'steamed', 'grilled', 'baked', 'roasted']);
+const NEUTRAL_WORDS = new Set([...COOKING_WORDS, 'fresh', 'plain', 'organic', 'ripe', 'large', 'medium', 'small', 'boneless', 'skinless', 'fillet', 'sliced', 'chopped', 'basmati', 'jasmine', 'medjool', 'extra', 'virgin']);
+
+// Lowercased, singular, with "dry"/"uncooked" folded into "raw".
+function foodWords(name) {
+  return name.toLowerCase().split(/[^a-z]+/).filter(Boolean)
+    .map((w) => (w === 'dry' || w === 'uncooked' ? 'raw' : w.replace(/oes$/, 'o').replace(/s$/, '')));
+}
+
+const wordKey = (words) => [...words].sort().join(' ');
+const FALLBACK_INDEX = new Map(Object.keys(FALLBACKS).map((key) => [wordKey(foodWords(key)), key]));
 
 const LIQUID_KEYWORDS = ['milk', 'water', 'juice', 'oil', 'sauce', 'soup', 'broth', 'drink', 'tea', 'coffee', 'cola', 'beverage', 'yogurt', 'kefir', 'cream'];
 
@@ -71,13 +103,23 @@ function isLiquid(name) {
   return LIQUID_KEYWORDS.some(k => new RegExp(`\\b${k}\\b`).test(lower));
 }
 
+// Every word has to be accounted for. Partial matches are wrong far more often
+// than useful ("watermelon" is not "water"); anything else goes on to USDA.
 function findFallback(name) {
-  const lower = name.toLowerCase();
-  if (FALLBACKS[lower]) return { key: lower, data: FALLBACKS[lower] };
-  for (const key of Object.keys(FALLBACKS)) {
-    if (lower.includes(key) || key.includes(lower)) return { key, data: FALLBACKS[key] };
+  const all = foodWords(name);
+  const words = all.filter((w) => !NEUTRAL_WORDS.has(w));
+  let key = FALLBACK_INDEX.get(wordKey(all)) || FALLBACK_INDEX.get(wordKey(words));
+
+  if (!key && words.includes('raw')) {
+    key = FALLBACK_INDEX.get(wordKey(words.filter((w) => w !== 'raw')));
+    if (COOKED_ENTRIES.has(key)) return null;
   }
-  return null;
+  // The oats entry is dry weight; cooked oats are mostly water.
+  if (key === 'oats' && all.some((w) => COOKING_WORDS.has(w))) return null;
+  // The biryani entry is an average across meats.
+  if (!key && all[all.length - 1] === 'biryani') key = 'biryani';
+
+  return key ? { key, data: FALLBACKS[key] } : null;
 }
 
 async function lookupOpenFoodFacts(name) {
