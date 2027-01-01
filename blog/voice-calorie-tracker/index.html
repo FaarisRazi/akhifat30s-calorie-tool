@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Calorie Tracker: How to Log Food by Speaking | kcalsay</title>
+<meta name="description" content="Say the food and the grams, check the list, and get your calories and macros. How voice calorie tracking works, what to say, and where it gets things wrong.">
+<link rel="canonical" href="https://kcalsay.com/blog/voice-calorie-tracker/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://kcalsay.com/blog/voice-calorie-tracker/">
+<meta property="og:title" content="Voice Calorie Tracker: How to Log Food by Speaking">
+<meta property="og:description" content="Say the food and the grams, check the list, and get your calories and macros. How voice calorie tracking works, what to say, and where it gets things wrong.">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Voice Calorie Tracker: How to Log Food by Speaking",
+  "description": "Say the food and the grams, check the list, and get your calories and macros. How voice calorie tracking works, what to say, and where it gets things wrong.",
+  "datePublished": "2027-01-01",
+  "mainEntityOfPage": "https://kcalsay.com/blog/voice-calorie-tracker/",
+  "author": {
+    "@type": "Person",
+    "name": "Faaris",
+    "url": "https://akhifat30s.com/"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Faaris"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://kcalsay.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Blog",
+      "item": "https://kcalsay.com/blog/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Voice Calorie Tracker: How to Log Food by Speaking",
+      "item": "https://kcalsay.com/blog/voice-calorie-tracker/"
+    }
+  ]
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/blog/style.css">
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="brand" href="/">AkhiFat30s<b>Calorie tool</b></a>
+    <nav aria-label="Main">
+      <a href="/#tool">Tool</a>
+      <a href="/blog/">Blog</a>
+      <a class="cta" href="/#waitlist">Join waitlist</a>
+    </nav>
+  </div>
+</header>
+
+<nav class="breadcrumb wrap" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/blog/">Blog</a><span>/</span>Voice calorie tracker</nav>
+
+<main>
+  <section class="articlehead">
+    <div class="wrap">
+      <p class="eyebrow">Voice logging</p>
+      <h1>Voice Calorie Tracker: How to Log Food by Speaking</h1>
+      <p class="meta">By Faaris</p>
+    </div>
+  </section>
+
+  <article class="prose">
+    <div class="wrap">
+      <p class="lede">A voice calorie tracker turns a sentence like "chicken breast 180, rice 150" into calories, protein, carbs and fat. You say the food and the weight, check what it heard, and you're done. The accuracy comes from your kitchen scale. Voice just saves you the typing.</p>
+
+      <h2>What to say</h2>
+      <p>Say the food, then the number of grams. Pause, then say the next one. You can list a whole meal in one go.</p>
+      <ul>
+        <li>"Chicken breast one eighty, rice one fifty, olive oil ten."</li>
+        <li>"Greek yogurt two hundred, banana one twenty."</li>
+        <li>"Almarai milk two fifty." Brand names help when you're eating something from a packet.</li>
+      </ul>
+      <p>Always give a number. In kcalsay, a food with no weight is counted as 100 g, which could be double what you ate or half of it.</p>
+
+      <h2>What happens after you speak</h2>
+      <p>It helps to know the steps, because each one can go wrong in its own way. In kcalsay it works like this:</p>
+      <ul>
+        <li><strong>Speech becomes text.</strong> This happens inside your browser, so the recording of your voice stays on your device.</li>
+        <li><strong>Text becomes a food list.</strong> The text goes to our server, where an AI model picks out foods and amounts and fixes obvious mishears, such as "buy roni" for biryani.</li>
+        <li><strong>Foods become numbers.</strong> Each one is matched to a nutrition value and multiplied by your grams.</li>
+        <li><strong>You check it.</strong> You see the list first. Change a weight or remove an item, then confirm.</li>
+      </ul>
+      <p>Here's the result for "apple 150, chicken breast 180, rice 150":</p>
+      <div class="table-scroll">
+      <table>
+        <thead><tr><th>Food</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th></tr></thead>
+        <tbody>
+          <tr><td>Apple, 150 g</td><td class="num">78</td><td class="num">0.4</td><td class="num">21.0</td><td class="num">0.3</td></tr>
+          <tr><td>Chicken breast, 180 g</td><td class="num">297</td><td class="num">55.8</td><td class="num">0.0</td><td class="num">6.5</td></tr>
+          <tr><td>Rice, 150 g</td><td class="num">195</td><td class="num">4.1</td><td class="num">42.0</td><td class="num">0.5</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num"><strong>570</strong></td><td class="num"><strong>60.3</strong></td><td class="num"><strong>63.0</strong></td><td class="num"><strong>7.2</strong></td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h2>When voice beats typing</h2>
+      <p>Voice is at its best when a meal has several parts. Searching a database means typing each food, scrolling through near-identical results, and setting a serving size. With voice you read the numbers off the scale as you plate up.</p>
+      <p>It also helps when your hands are wet or covered in marinade, which is most of cooking.</p>
+
+      <h2>When typing or scanning is better</h2>
+      <ul>
+        <li><strong>Packaged food.</strong> The label has the exact figure. Scan the barcode or read it from the packet.</li>
+        <li><strong>Noisy places.</strong> A restaurant or a family dinner will put other people's words in your log.</li>
+        <li><strong>One single item.</strong> Typing "banana 120" is just as quick.</li>
+      </ul>
+
+      <h2>Three things voice gets wrong</h2>
+      <ul>
+        <li><strong>Similar numbers.</strong> "Fifteen" and "fifty" sound alike. Read the grams on the list before you confirm.</li>
+        <li><strong>Regional dishes.</strong> Homemade food has no standard recipe, so any number for it is an average. For accuracy, <a href="/blog/count-calories-home-cooked-food/">work out the pot yourself</a>.</li>
+        <li><strong>Foods you forgot to mention.</strong> No app can hear the oil in the pan. Say it every time.</li>
+      </ul>
+
+      <h2>Which browsers work</h2>
+      <p>The microphone button in kcalsay works in Chrome and Edge on a computer or an Android phone. The first use takes a little longer, because the speech model has to download.</p>
+      <p>Safari doesn't support it yet, and that includes the browsers on an iPhone. You can still talk to it there: tap the text box, then use the microphone on your iPhone keyboard. Press Calculate when the text looks right.</p>
+
+      <h2>Is it accurate enough to lose weight?</h2>
+      <p>It can be, if you weigh the food. I lost 29.5 kg in 30 weeks and tracked it in a spreadsheet, without any voice tool. Speaking is a faster way to do the same job.</p>
+      <p>A spoken "some rice" is a guess. A spoken "rice 150" is a measurement.</p>
+
+      <h2>Common questions</h2>
+        <div class="faq-item">
+          <h3>Can I track calories by voice for free?</h3>
+          <p>Yes. kcalsay is free and runs in the browser. There is a limit of 50 lookups a day, and one lookup can hold a full meal.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does it keep a recording of my voice?</h3>
+          <p>No. Speech is turned into text on your device. The text of what you ate is sent to the server to be matched with nutrition values.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does it save my meals?</h3>
+          <p>Not yet. You can copy the finished table and paste it into a spreadsheet or your notes. Here's <a href="/blog/track-calories-without-account/">a simple way to keep a log</a>.</p>
+        </div>
+
+      <div class="postcta">
+        <h3>Try it with your next meal</h3>
+        <p>Put the plate on the scale, tap the microphone and read out what you see. No account and nothing to install.</p>
+        <a class="cta" href="/#tool">Open the calculator</a>
+      </div>
+
+      <h2>More guides</h2>
+      <ul>
+        <li><a href="/blog/ramadan-calorie-tracking/">How to Track Calories in Ramadan (Suhoor and Iftar)</a></li>
+        <li><a href="/blog/count-calories-home-cooked-food/">How to Count Calories in Home-Cooked Food</a></li>
+        <li><a href="/blog/track-calories-without-account/">How to Track Calories Without Creating an Account</a></li>
+      </ul>
+    </div>
+  </article>
+</main>
+
+<footer>
+  <div class="bar">
+    <a class="brand" href="/">AkhiFat30s<b>Calorie tool</b></a>
+    <a href="/faq/">FAQ</a>
+    <a href="/">Back to the tool &uarr;</a>
+  </div>
+</footer>
+
+</body>
+</html>
