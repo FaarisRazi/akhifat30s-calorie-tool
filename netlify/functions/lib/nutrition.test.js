@@ -9,7 +9,7 @@ const expected = {
   'grilled chicken thigh': 'chicken thigh', 'chicken biryani': 'biryani', 'Mutton Biryani': 'biryani',
   'almond': 'almonds', 'almond butter': 'almond butter', 'brown rice': 'brown rice', 'sweet potatoes': 'sweet potato',
   // No entry fits, so USDA/Open Food Facts should answer.
-  'peanut butter toast': null, 'chocolate milk': null, 'fried chicken': null, 'rice pudding': null, 'steak': null, 'cooked oats': null,
+  'peanut butter toast': null, 'chocolate milk': 'chocolate milk', 'strawberry milk': null, 'fried chicken': null, 'rice pudding': null, 'steak': null, 'cooked oats': null,
   // Raw weight never gets a cooked value.
   'dry rice': 'raw rice', 'uncooked pasta': 'raw pasta', 'raw chicken breast': 'raw chicken breast', 'raw beef': null, 'dry lentils': null,
   'raw almonds': 'almonds', 'dry oats': 'oats',

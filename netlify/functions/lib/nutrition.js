@@ -67,6 +67,7 @@ const FALLBACKS = {
   'pineapple': { calories: 50, protein: 0.5, carbs: 13.1, fat: 0.1 },
   'eggplant': { calories: 25, protein: 1, carbs: 5.9, fat: 0.2 },
   'coconut water': { calories: 19, protein: 0.7, carbs: 3.7, fat: 0.2 },
+  'chocolate milk': { calories: 83, protein: 3.2, carbs: 10.3, fat: 3.4 }, // USDA search answers with milk chocolate bars
   'egg white': { calories: 52, protein: 10.9, carbs: 0.7, fat: 0.2 },
   'fried egg': { calories: 196, protein: 13.6, carbs: 0.8, fat: 14.8 },
   'almond butter': { calories: 614, protein: 21, carbs: 18.8, fat: 55.5 },
