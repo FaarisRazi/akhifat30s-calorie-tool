@@ -6,7 +6,8 @@
 > finished table can be copied into a spreadsheet.
 
 Built by Faaris, creator of AkhiFat30s — a brand documenting a real 29.5kg
-weight-loss journey completed in 30 weeks, and the system behind it.
+weight-loss journey completed in 30 weeks with a coach. Typing weighed food
+into the coach's app every day is what inspired this tool, which came later.
 
 ## Pages
 
