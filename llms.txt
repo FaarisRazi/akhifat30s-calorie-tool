@@ -19,6 +19,7 @@ into the coach's app every day is what inspired this tool, which came later.
 - [Voice Calorie Tracker](https://kcalsay.com/blog/voice-calorie-tracker/)
 - [How to Track Calories Without an Account](https://kcalsay.com/blog/track-calories-without-account/)
 - [FAQ](https://kcalsay.com/faq/): cost, browser support, accuracy, privacy.
+- [Privacy policy](https://kcalsay.com/privacy/)
 
 ## Related
 

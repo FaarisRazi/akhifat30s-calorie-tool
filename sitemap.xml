@@ -28,4 +28,8 @@
     <loc>https://kcalsay.com/blog/track-calories-without-account/</loc>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://kcalsay.com/privacy/</loc>
+    <priority>0.2</priority>
+  </url>
 </urlset>

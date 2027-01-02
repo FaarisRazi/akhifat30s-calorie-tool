@@ -23,7 +23,16 @@
   # isolated page. "credentialless" (not "require-corp") so the existing
   # cross-origin assets (Google Fonts, Tailwind CDN, Alpine CDN) keep working
   # without needing their own CORP headers — verified locally before deploying.
-  for = "/*"
+  #
+  # Homepage only, because that's where the mic is. Google's ad tags don't
+  # support isolated pages, so the blog and FAQ must stay without these headers.
+  for = "/"
+  [headers.values]
+    Cross-Origin-Opener-Policy = "same-origin"
+    Cross-Origin-Embedder-Policy = "credentialless"
+
+[[headers]]
+  for = "/index.html"
   [headers.values]
     Cross-Origin-Opener-Policy = "same-origin"
     Cross-Origin-Embedder-Policy = "credentialless"

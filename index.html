@@ -637,7 +637,7 @@
       <div x-show="!waitlistJoined" x-cloak class="mt-6 flex flex-col sm:flex-row gap-2 max-w-md mx-auto">
         <input
           type="email" x-model="waitlistEmail" placeholder="you@email.com"
-          class="flex-1 h-11 rounded-lg bg-surface border border-hairline focus-ring px-4 text-sm text-text-primary placeholder-text-muted"
+          class="shrink-0 sm:flex-1 h-11 rounded-lg bg-surface border border-hairline focus-ring px-4 text-sm text-text-primary placeholder-text-muted"
         >
         <button
           @click="joinWaitlist()"
@@ -647,6 +647,7 @@
           <span x-text="waitlistJoining ? 'Joining…' : 'Join waitlist'"></span>
         </button>
       </div>
+      <p x-show="!waitlistJoined" class="mt-3 text-xs text-text-muted">We'll only use your email for news about the app. <a href="/privacy/" class="underline hover:text-text-primary transition-colors focus-ring rounded">Privacy policy</a></p>
       <p x-show="waitlistError" x-cloak class="mt-2 text-xs text-text-muted" x-text="waitlistError"></p>
 
       <!-- QUESTIONNAIRE -->
@@ -729,6 +730,8 @@
   <!--
     AD SLOT (Google AdSense) — not live yet, hidden until there's a real ad to show
     (an empty "Ad space" placeholder reads as an unfinished site to new visitors).
+    Ads won't load on this page while netlify.toml sends the isolation headers the mic
+    needs. Put them on the blog and FAQ instead, and update /privacy/ first.
     Once you have an AdSense publisher ID:
     1. Add this once in <head>, before </head>:
        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-YOUR_PUBLISHER_ID" crossorigin="anonymous"></script>
@@ -747,7 +750,7 @@
   <footer class="px-5 py-8 border-t border-hairline">
     <div class="max-w-5xl mx-auto text-center text-xs text-text-muted space-y-1">
       <p>Food data from Open Food Facts (openfoodfacts.org) — Open Database License</p>
-      <p>Built by AkhiFat30s &middot; <a href="/blog/" class="hover:text-text-primary transition-colors focus-ring rounded">Blog</a> &middot; <a href="/faq/" class="hover:text-text-primary transition-colors focus-ring rounded">FAQ</a></p>
+      <p>Built by AkhiFat30s &middot; <a href="/blog/" class="hover:text-text-primary transition-colors focus-ring rounded">Blog</a> &middot; <a href="/faq/" class="hover:text-text-primary transition-colors focus-ring rounded">FAQ</a> &middot; <a href="/privacy/" class="hover:text-text-primary transition-colors focus-ring rounded">Privacy</a></p>
     </div>
   </footer>
 
